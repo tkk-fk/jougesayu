@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>上下左右をおぼえよう</title>
   <style>
-    :root{ --bg:#ffffff; --fg:#111; --muted:#eef1f5; --acc:#1e90ff; --good:#16a34a; --bad:#ef4444 }
+    :root{ --bg:#ffffff; --fg:#111; --muted:#eef1f5; --acc:#1e90ff; --good:#16a34a; --bad:#ef4444;
+      /* HUD縮小用 */
+      --hud-base-w: 720px;           /* HUDの基準幅（必要に応じて調整） */
+      --hud-base-h: 84px;            /* HUDの基準高さ（おおよそでOK） */
+      --hud-scale: clamp(0.6,
+        (100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px) / var(--hud-base-w),
+        1);
+    }
     *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent }
     html,body{ height:100% }
     body{
@@ -16,14 +23,16 @@
     header{ padding:8px 4px 0 }
     h1{ font-size:18px; margin:0; font-weight:700 }
 
-    /* HUD */
-    .hud{ display:flex; gap:14px; align-items:center; justify-content:center; padding:4px 0; flex-wrap:wrap }
+    /* HUD（縮小対応） */
+    .hud-shell{ position:relative; height: calc(var(--hud-scale) * var(--hud-base-h)); display:flex; justify-content:center; }
+    .hud{ width: var(--hud-base-w); transform: scale(var(--hud-scale)); transform-origin: top center;
+      white-space: nowrap; display:flex; flex-wrap: nowrap; gap:14px; align-items:center; justify-content:center; padding:4px 0; }
     .hud .item{ background:var(--muted); padding:8px 12px; border-radius:10px; min-width:110px; text-align:center; font-weight:700 }
     .hud strong{ font-size:18px }
     .item-start{ padding:0; min-width:150px }
     .startbtn{ display:block; width:100%; height:100%; padding:14px 12px; border-radius:10px; border:2px solid var(--acc); background:#fff; font-weight:900; font-size:16px; cursor:pointer }
-    .modewrap{ padding:4px 6px; }
-    .modebar{ display:flex; gap:6px; background:#fff; border:1px solid #d1d5db; border-radius:999px; padding:6px }
+    .modewrap{ padding:0 }
+    .modebar{ display:flex; gap:6px; background:#fff; border:1px solid #d1d5db; border-radius:999px; padding:6px; flex-wrap:nowrap }
     .chip{ border:none; background:#fff; border-radius:999px; padding:8px 12px; font-weight:700; cursor:pointer }
     .chip.active{ background:var(--acc); color:#fff }
 
@@ -66,21 +75,24 @@
     <h1>上下左右をおぼえよう</h1>
   </header>
 
+  <div class="hud-shell">
   <div class="hud" aria-live="polite">
-        <div class="modebar" role="tablist" aria-label="モード選択">
+    <div class="item">タイマー<br><strong id="time">20.0</strong>s</div>
+    <div class="item">スコア<br><strong id="score">0</strong></div>
+    <div class="item">ベスト<br><strong id="best">0</strong></div>
+    <div class="item modewrap">
+      <div class="modebar" role="tablist" aria-label="モード選択">
         <button class="chip active" data-mode="lr" role="tab" aria-selected="true">左右</button>
         <button class="chip" data-mode="tb" role="tab" aria-selected="false">上下</button>
-       
-          <div class="item">スコア<br><strong id="score">0</strong></div>
-    <div class="item">ベスト<br><strong id="best">0</strong></div>
-      <div class="item">タイマー<br><strong id="time">20.0</strong>s</div>
-    </div>
-   　 <div class="item item-start"><button id="startBtn" class="startbtn">▶︎ スタート（20秒）</button></div>
-    </div>
-  </div>
-  
+      </div>
 
-  <main class="arena" id="arena" aria-label="タップエリア">
+    </div>
+
+  </div>
+
+</div>
+  <div class="item item-start"><button id="startBtn" class="startbtn">▶︎ スタート（20秒）</button></div>   
+<main class="arena" id="arena" aria-label="タップエリア">
     <div class="zones lr" id="zones"></div>
     <div class="prompt" id="prompt"></div>
     <div class="overlay"><div id="mark" class="mark">⭕️</div></div>
