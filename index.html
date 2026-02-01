@@ -2,215 +2,387 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>上下左右をおぼえよう</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>上下左右トレーニング</title>
   <style>
-    :root{ --bg:#ffffff; --fg:#111; --muted:#eef1f5; --acc:#1e90ff; --good:#16a34a; --bad:#ef4444;
-      /* HUD縮小用 */
-      --hud-base-w: 720px;           /* HUDの基準幅（必要に応じて調整） */
-      --hud-base-h: 84px;            /* HUDの基準高さ（おおよそでOK） */
-      --hud-scale: clamp(0.6,
-        (100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px) / var(--hud-base-w),
-        1);
+    :root {
+      --bg: #f0f4f8;
+      --fg: #1e293b;
+      --acc: #3b82f6;
+      --good: #22c55e;
+      --bad: #ef4444;
+
+      /* 各方向の色をより鮮明に */
+      --color-top: #ff6b6b;
+      --color-bottom: #4dabf7;
+      --color-left: #fcc419;
+      --color-right: #51cf66;
+
+      --panel-shadow: 0 8px 30px rgba(0,0,0,0.12);
     }
-    *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent }
-    html,body{ height:100% }
-    body{
-      margin:0; background:var(--bg); color:var(--fg);
-      font-family: system-ui, -apple-system, "BIZ UDPGothic", "Noto Sans JP", sans-serif;
-      display:flex; flex-direction:column; gap:8px; padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; overscroll-behavior: none; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font-family: "BIZ UDPGothic", "Hiragino Kaku Gothic ProN", sans-serif;
+      padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+      display: flex; flex-direction: column; overflow: hidden;
+      user-select: none; -webkit-user-select: none;
     }
-    header{ padding:8px 4px 0 }
-    h1{ font-size:18px; margin:0; font-weight:700 }
 
-    /* HUD（縮小対応） */
-    .hud-shell{ position:relative; height: calc(var(--hud-scale) * var(--hud-base-h)); display:flex; justify-content:center; }
-    .hud{ width: var(--hud-base-w); transform: scale(var(--hud-scale)); transform-origin: top center;
-      white-space: nowrap; display:flex; flex-wrap: nowrap; gap:14px; align-items:center; justify-content:center; padding:4px 0; }
-    .hud .item{ background:var(--muted); padding:8px 12px; border-radius:10px; min-width:110px; text-align:center; font-weight:700 }
-    .hud strong{ font-size:18px }
-    .item-start{ padding:0; min-width:150px }
-    .startbtn{ display:block; width:100%; height:100%; padding:14px 12px; border-radius:10px; border:2px solid var(--acc); background:#fff; font-weight:900; font-size:16px; cursor:pointer }
-    .modewrap{ padding:0 }
-    .modebar{ display:flex; gap:6px; background:#fff; border:1px solid #d1d5db; border-radius:999px; padding:6px; flex-wrap:nowrap }
-    .chip{ border:none; background:#fff; border-radius:999px; padding:8px 12px; font-weight:700; cursor:pointer }
-    .chip.active{ background:var(--acc); color:#fff }
+    /* --- ヘッダー・設定 --- */
+    header { padding: 10px 4px; text-align: center; }
+    h1 { margin: 0; font-size: 20px; font-weight: 900; color: #334155; }
 
-    /* Arena */
-    .arena{ position:relative; flex:1; min-height:50vh; border-radius:16px; overflow:hidden; background:linear-gradient(180deg,#fafbfc,#f1f5f9); border:1px solid #e5e7eb }
-    .zones{ position:absolute; inset:0; display:flex; width:100%; height:100% }
-    .zones.lr{ flex-direction:row }
-    .zones.tb{ flex-direction:column }
-    .zone{ position:relative; flex:1; border:1px dashed #e5e7eb }
-    .zone:active{ filter:brightness(.97) }
-    .zone-label{ position:absolute; inset:auto 8px 8px auto; background:rgba(255,255,255,.7); border-radius:8px; padding:4px 8px; font-size:12px }
+    .panel {
+      background: #fff; border-radius: 24px; padding: 16px;
+      box-shadow: var(--panel-shadow); margin-bottom: 10px;
+    }
 
-    /* Colors */
-    .zones.tb .zone[data-zone="top"]{ background:#ffe6f2 }   /* 薄いピンク */
-    .zones.tb .zone[data-zone="bottom"]{ background:#e6f3ff }/* 薄い水色 */
-    .zones.lr .zone[data-zone="left"]{ background:#fff9c4 }  /* 薄い黄色 */
-    .zones.lr .zone[data-zone="right"]{ background:#d9f7e9 } /* 薄緑 */
+    .row-title { font-size: 14px; font-weight: 800; color: #64748b; margin-bottom: 8px; display: block; }
+    .seg { display: flex; gap: 8px; margin-bottom: 16px; }
+    .chip {
+      flex: 1; border: 2px solid #e2e8f0; background: #fff; border-radius: 12px;
+      padding: 12px 8px; font-weight: 900; font-size: 14px; cursor: pointer; color: #475569;
+      transition: 0.2s;
+    }
+    .chip.active {
+      border-color: var(--acc);
+      background: var(--acc);
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
 
-    /* Prompt & feedback */
-    .prompt{ position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; font-size:min(12vw,64px); font-weight:900; letter-spacing:.1em; opacity:.9 }
-    .overlay{ position:absolute; inset:0; display:grid; place-items:center; pointer-events:none }
-    .mark{ font-size:min(20vw,120px); font-weight:900; transform:scale(0.6); opacity:0; transition:.16s ease }
-    .mark.show{ transform:scale(1); opacity:1 }
-    .mark.good{ color:var(--good) }
-    .mark.bad{ color:var(--bad) }
+    .start-btn {
+      width: 100%; border: none; background: #1e293b; color: #fff;
+      font-size: 22px; font-weight: 900; border-radius: 16px; padding: 18px;
+      cursor: pointer; transition: 0.2s; box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    }
+    .start-btn:active { transform: scale(0.98); opacity: 0.9; }
 
-    /* End message */
-    .endmsg{ position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; opacity:0; transition:.2s ease }
-    .endmsg.show{ opacity:1 }
-    .endmsg .text{ font-size:min(12vw,72px); font-weight:900; color:#111; background:rgba(255,255,255,.78); padding:12px 24px; border-radius:16px }
+    /* --- ゲームHUD --- */
+    .hud { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .hud-card {
+      background: #fff; padding: 8px; border-radius: 16px; text-align: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+    .hud-label { font-size: 11px; font-weight: 800; color: #94a3b8; display: block; }
+    .hud-val { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
 
-    .footer{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 2px 4px }
-    .tips{ font-size:12px; color:#64748b }
+    /* --- プレイエリア --- */
+    .arena-container { position: relative; flex: 1; min-height: 0; }
+    .arena {
+      width: 100%; height: 100%; position: relative;
+      border-radius: 24px; overflow: hidden; background: #e2e8f0;
+    }
 
-    @media (min-width:900px){ h1{font-size:20px} .prompt{font-size:min(6vw,64px)} }
+    /* ゾーンのデザイン */
+    .zone {
+      position: absolute; border: none; outline: none; cursor: pointer;
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      transition: filter 0.1s, transform 0.1s;
+    }
+    .zone:active { filter: brightness(1.1); transform: scale(0.97); }
+
+    /* 上下モード */
+    .zones-tb .zone { width: 100%; height: 50%; }
+    .zones-tb .z-top { top: 0; background: var(--color-top); border-bottom: 4px solid rgba(0,0,0,0.1); }
+    .zones-tb .z-bottom { bottom: 0; background: var(--color-bottom); border-top: 4px solid rgba(0,0,0,0.1); }
+
+    /* 左右モード */
+    .zones-lr .zone { width: 50%; height: 100%; }
+    .zones-lr .z-left { left: 0; background: var(--color-left); border-right: 4px solid rgba(0,0,0,0.1); }
+    .zones-lr .z-right { right: 0; background: var(--color-right); border-left: 4px solid rgba(0,0,0,0.1); }
+
+    /* 4方向モード */
+    .zones-all .zone { width: 33%; height: 33%; border-radius: 16px; }
+    .zones-all .z-top { top: 5px; left: 33.5%; background: var(--color-top); height: 38%; }
+    .zones-all .z-bottom { bottom: 5px; left: 33.5%; background: var(--color-bottom); height: 38%; }
+    .zones-all .z-left { left: 5px; top: 33.5%; background: var(--color-left); width: 38%; }
+    .zones-all .z-right { right: 5px; top: 33.5%; background: var(--color-right); width: 38%; }
+
+    .z-arrow { font-size: 32px; color: rgba(255,255,255,0.88); font-weight: 900; line-height: 1; }
+    .z-label { font-size: 16px; color: rgba(255,255,255,0.92); font-weight: 900; }
+
+    /* 黄色（左）だけ文字を濃くしてコントラストUP */
+    .z-left .z-arrow,
+    .z-left .z-label {
+      color: rgba(30, 41, 59, 0.92);
+    }
+
+    /* 全体に文字影で読みやすさUP */
+    .z-arrow, .z-label {
+      text-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+
+    /* 中央のお題カード */
+    .prompt-box {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(180px, 40%); aspect-ratio: 1;
+      background: #fff; border-radius: 24px; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; pointer-events: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 10;
+      border: 6px solid #f8fafc;
+    }
+    #promptArrow { font-size: 64px; font-weight: 900; line-height: 1; margin-bottom: 4px; }
+    #promptText { font-size: 24px; font-weight: 900; color: #334155; }
+
+    /* フィードバック */
+    .mark {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      pointer-events: none; z-index: 20; font-size: 140px; opacity: 0;
+    }
+    .mark.show { animation: pop 0.3s ease-out forwards; }
+    @keyframes pop {
+      0% { opacity: 0; transform: scale(0.5); }
+      50% { opacity: 1; transform: scale(1.1); }
+      100% { opacity: 0; transform: scale(1); }
+    }
+
+    /* 終了画面 */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(15,23,42,0.85);
+      z-index: 30; display: flex; flex-direction: column; justify-content: center;
+      align-items: center; padding: 20px; color: #fff; text-align: center;
+    }
+    .result-score { font-size: 60px; font-weight: 900; margin: 10px 0; color: #fbbf24; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>上下左右をおぼえよう</h1>
-  </header>
 
-  <div class="hud-shell">
-  <div class="hud" aria-live="polite">
-    <div class="item">タイマー<br><strong id="time">20.0</strong>s</div>
-    <div class="item">スコア<br><strong id="score">0</strong></div>
-    <div class="item">ベスト<br><strong id="best">0</strong></div>
-    <div class="item modewrap">
-      <div class="modebar" role="tablist" aria-label="モード選択">
-        <button class="chip active" data-mode="lr" role="tab" aria-selected="true">左右</button>
-        <button class="chip" data-mode="tb" role="tab" aria-selected="false">上下</button>
+  <div id="settingsView">
+    <header><h1>上下左右をおぼえよう</h1></header>
+    <div class="panel">
+      <span class="row-title">どのほうこうを れんしゅうする？</span>
+      <div class="seg">
+        <button class="chip active" data-mode="tb">うえ・した</button>
+        <button class="chip" data-mode="lr">ひだり・みぎ</button>
+        <button class="chip" data-mode="all">ぜんぶ</button>
       </div>
 
-    </div>
+      <span class="row-title">じかん</span>
+      <div class="seg">
+        <button class="chip" data-sec="10">10びょう</button>
+        <button class="chip" data-sec="15">15びょう</button>
+        <button class="chip active" data-sec="20">20びょう</button>
+      </div>
 
+      <button id="goStart" class="start-btn">▶ スタート！</button>
+
+      <div style="text-align:center; margin-top:15px; font-weight:800; color:#94a3b8; font-size:13px;">
+        ベストスコア: <span id="bestSetting">0</span>
+      </div>
+    </div>
   </div>
 
-</div>
-  <div class="item item-start"><button id="startBtn" class="startbtn">▶︎ スタート（20秒）</button></div>   
-<main class="arena" id="arena" aria-label="タップエリア">
-    <div class="zones lr" id="zones"></div>
-    <div class="prompt" id="prompt"></div>
-    <div class="overlay"><div id="mark" class="mark">⭕️</div></div>
-    <div class="endmsg" id="endMsg"><div class="text">おしまい</div></div>
-  </main>
+  <div id="gameView" class="hidden" style="flex:1; display:flex; flex-direction:column;">
+    <div class="hud">
+      <div class="hud-card"><span class="hud-label">タイマー</span><div class="hud-val" id="time">20</div></div>
+      <div class="hud-card"><span class="hud-label">スコア</span><div class="hud-val" id="score">0</div></div>
+      <button id="stopBtn" class="hud-card" style="border:none; background:#f1f5f9; cursor:pointer;">
+        <span class="hud-label">やめる</span><div class="hud-val" style="font-size:16px;">✖</div>
+      </button>
+    </div>
 
-  <div class="footer">
-    <div class="tips">©︎特別支援教材開発研究所</div>
-    <div class="tips"></div>
+    <div class="arena-container">
+      <div id="arena" class="arena"></div>
+
+      <div id="promptBox" class="prompt-box">
+        <div id="promptArrow">↑</div>
+        <div id="promptText">うえ</div>
+      </div>
+
+      <div id="mark" class="mark">⭕</div>
+    </div>
+  </div>
+
+  <div id="endScreen" class="overlay hidden">
+    <h2 style="font-size:32px; margin:0;">タイムアップ！</h2>
+    <div class="result-score" id="endScore">0</div>
+    <p style="font-size:18px; font-weight:800; margin-bottom:30px;">いっぱい できたね！</p>
+    <div style="display:flex; gap:10px; width:100%; max-width:400px;">
+      <button id="retryBtn" class="start-btn" style="background:var(--good); flex:1;">もういっかい</button>
+      <button id="backBtn" class="start-btn" style="background:#fff; color:#1e293b; flex:1;">もどる</button>
+    </div>
   </div>
 
 <script>
-(function(){
-  const modes = {
-    lr: {
-      makeZones(){ return [ {id:'left', label:'左'}, {id:'right', label:'右'} ]},
-      class:'lr', prompts:['ひだり','みぎ'],
-      isCorrect:(zoneId,word)=> (word==='ひだり'&&zoneId==='left')||(word==='みぎ'&&zoneId==='right')
-    },
-    tb: {
-      makeZones(){ return [ {id:'top', label:'上'}, {id:'bottom', label:'下'} ]},
-      class:'tb', prompts:['うえ','した'],
-      isCorrect:(zoneId,word)=> (word==='うえ'&&zoneId==='top')||(word==='した'&&zoneId==='bottom')
-    }
+(() => {
+  const CONFIG = {
+    tb: { class: 'zones-tb', items: [{id:'top', lab:'うえ', ar:'↑'}, {id:'bottom', lab:'した', ar:'↓'}] },
+    lr: { class: 'zones-lr', items: [{id:'left', lab:'ひだり', ar:'←'}, {id:'right', lab:'みぎ', ar:'→'}] },
+    all:{ class: 'zones-all', items: [{id:'top', lab:'うえ', ar:'↑'}, {id:'bottom', lab:'した', ar:'↓'}, {id:'left', lab:'ひだり', ar:'←'}, {id:'right', lab:'みぎ', ar:'→'}] }
   };
 
-  // State
-  let modeKey='lr', running=false, score=0, remain=20.0, timerId=null, lastTs=null, currentPrompt='';
+  let modeKey = 'tb', duration = 20, score = 0, remain = 0, running = false, current = null, timerId = null;
 
-  // Elements
-  const zonesEl = document.getElementById('zones');
-  const arena   = document.getElementById('arena');
-  const promptEl= document.getElementById('prompt');
-  const markEl  = document.getElementById('mark');
-  const endMsgEl= document.getElementById('endMsg');
-  const bestEl  = document.getElementById('best');
+  // DOM
+  const arena = document.getElementById('arena');
+  const promptArrow = document.getElementById('promptArrow');
+  const promptText = document.getElementById('promptText');
   const scoreEl = document.getElementById('score');
-  const timeEl  = document.getElementById('time');
-  const startBtn= document.getElementById('startBtn');
-  const chipEls = Array.from(document.querySelectorAll('.chip'));
+  const timeEl = document.getElementById('time');
+  const markEl = document.getElementById('mark');
 
-  function lsKey(){ return `上下右左-best-${modeKey}` }
-  function getBest(){ return Number(localStorage.getItem(lsKey())||0) }
-  function setBest(v){ localStorage.setItem(lsKey(), String(v)) }
+  // AudioContextを使い回す
+  let audioCtx = null;
+  const playSound = (freq, dur) => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
 
-  function pickPrompt(){
-    const list = modes[modeKey].prompts;
-    currentPrompt = list[Math.floor(Math.random()*list.length)];
-    promptEl.textContent = currentPrompt;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+
+      o.type = "sine";
+      o.frequency.value = freq;
+
+      const t = audioCtx.currentTime;
+      g.gain.value = 0.0001;
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      o.connect(g);
+      g.connect(audioCtx.destination);
+
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch(e) {}
+  };
+
+  function bestKey(){ return `best-${modeKey}-${duration}`; }
+
+  function updateBestUI() {
+    document.getElementById('bestSetting').textContent = localStorage.getItem(bestKey()) || 0;
   }
 
-  function buildZones(){
-    zonesEl.className = `zones ${modes[modeKey].class}`;
-    zonesEl.innerHTML = '';
-    modes[modeKey].makeZones().forEach(obj=>{
-      const d=document.createElement('button'); d.type='button'; d.className='zone'; d.dataset.zone=obj.id; d.setAttribute('aria-label', obj.label+' をタップ');
-      const lab=document.createElement('div'); lab.className='zone-label'; lab.textContent=obj.label; d.appendChild(lab);
-      zonesEl.appendChild(d);
+  function initArena() {
+    arena.innerHTML = '';
+    arena.className = `arena ${CONFIG[modeKey].class}`;
+    CONFIG[modeKey].items.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = `zone z-${item.id}`;
+      btn.innerHTML = `<span class="z-arrow">${item.ar}</span><span class="z-label">${item.lab}</span>`;
+      btn.onclick = () => check(item.id);
+      arena.appendChild(btn);
     });
+    updateBestUI();
   }
 
-  function showMark(ok){
-    markEl.textContent = ok ? '⭕️' : '❌';
-    markEl.className = `mark ${ok?'good':'bad'} show`;
-    setTimeout(()=>markEl.classList.remove('show'), 150);
+  // ★ここを修正：純ランダム（同じが連続してもOK）→交互固定にならない
+  function pick() {
+    const list = CONFIG[modeKey].items;
+    current = list[Math.floor(Math.random() * list.length)];
+    promptArrow.textContent = current.ar;
+    promptText.textContent = current.lab;
   }
 
-  function buzz(){
-    try{
-      const AC=window.AudioContext||window.webkitAudioContext; const ctx=new AC();
-      const osc=ctx.createOscillator(); const gain=ctx.createGain();
-      osc.type='square'; osc.frequency.value=440; gain.gain.value=0.0001; osc.connect(gain); gain.connect(ctx.destination);
-      const now=ctx.currentTime; osc.start();
-      gain.gain.exponentialRampToValueAtTime(0.2, now+0.01);
-      osc.frequency.setValueAtTime(660, now+0.12);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now+0.35);
-      osc.stop(now+0.4);
-    }catch(e){}
+  function check(id) {
+    if(!running) return;
+
+    if(id === current.id) {
+      score++;
+      scoreEl.textContent = score;
+      markEl.textContent = '⭕';
+      markEl.style.color = 'var(--good)';
+      playSound(880, 0.10);
+      pick();
+    } else {
+      markEl.textContent = '❌';
+      markEl.style.color = 'var(--bad)';
+      playSound(220, 0.14);
+    }
+
+    markEl.classList.remove('show');
+    void markEl.offsetWidth; // reflow
+    markEl.classList.add('show');
   }
 
-  function stop(){
-    running=false; startBtn.disabled=false; cancelAnimationFrame(timerId); timerId=null; lastTs=null;
-    // ベスト更新
-    const best=getBest(); if(score>best){ setBest(score); bestEl.textContent=score; }
-    // 終了表示
-    promptEl.textContent=''; endMsgEl.classList.add('show'); buzz();
+  function startGame() {
+    score = 0; scoreEl.textContent = '0';
+    remain = duration;
+    running = true;
+
+    document.getElementById('settingsView').classList.add('hidden');
+    document.getElementById('gameView').classList.remove('hidden');
+    document.getElementById('endScreen').classList.add('hidden');
+
+    initArena();
+    pick();
+
+    // タイマー表示は整数（小数なし）
+    timeEl.textContent = String(duration);
+
+    let last = Date.now();
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      const now = Date.now();
+      remain -= (now - last) / 1000;
+      last = now;
+
+      if(remain <= 0) {
+        remain = 0;
+        timeEl.textContent = '0';
+        endGame();
+        return;
+      }
+      timeEl.textContent = String(Math.ceil(remain));
+    }, 100);
   }
 
-  function loop(ts){
-    if(!lastTs) lastTs=ts; const dt=(ts-lastTs)/1000; lastTs=ts; remain-=dt;
-    if(remain<=0){ remain=0; timeEl.textContent=remain.toFixed(1); stop(); return; }
-    timeEl.textContent=remain.toFixed(1); timerId=requestAnimationFrame(loop);
+  function endGame() {
+    running = false;
+    clearInterval(timerId);
+
+    document.getElementById('endScore').textContent = score;
+    document.getElementById('endScreen').classList.remove('hidden');
+
+    const key = bestKey();
+    const best = Number(localStorage.getItem(key) || 0);
+    if(score > best) localStorage.setItem(key, String(score));
+    updateBestUI();
   }
 
-  function start(){
-    score=0; scoreEl.textContent='0'; remain=20.0; running=true; timeEl.textContent='20.0'; startBtn.disabled=true; endMsgEl.classList.remove('show'); pickPrompt();
-    timerId=requestAnimationFrame(loop);
-  }
+  // 設定切替（モード・時間）
+  document.querySelectorAll('.chip').forEach(c => {
+    c.onclick = () => {
+      const p = c.parentElement;
+      p.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
 
-  // Mode switching
-  chipEls.forEach(ch=>{
-    ch.addEventListener('click',()=>{
-      if(ch.dataset.mode===modeKey) return; modeKey=ch.dataset.mode;
-      chipEls.forEach(c=>{ const on=c===ch; c.classList.toggle('active',on); c.setAttribute('aria-selected', on?'true':'false'); });
-      buildZones(); running=false; startBtn.disabled=false; promptEl.textContent=''; remain=20.0; timeEl.textContent='20.0'; bestEl.textContent=getBest(); score=0; scoreEl.textContent='0'; endMsgEl.classList.remove('show');
-    });
+      if(c.dataset.mode) modeKey = c.dataset.mode;
+      if(c.dataset.sec) duration = Number(c.dataset.sec);
+
+      updateBestUI();
+    };
   });
 
-  // Tap handling
-  arena.addEventListener('pointerdown', (e)=>{
-    const target=e.target.closest('.zone'); if(!target) return; const zoneId=target.dataset.zone;
-    const ok=modes[modeKey].isCorrect(zoneId, currentPrompt);
-    if(running){ if(ok){ score++; scoreEl.textContent=String(score); } showMark(ok); pickPrompt(); } else { showMark(ok); }
-  });
+  document.getElementById('goStart').onclick = startGame;
+  document.getElementById('retryBtn').onclick = startGame;
 
-  // init
-  buildZones(); bestEl.textContent=getBest(); scoreEl.textContent='0'; promptEl.textContent='';
-  startBtn.addEventListener('click', start);
+  document.getElementById('stopBtn').onclick = () => {
+    running = false;
+    clearInterval(timerId);
+    document.getElementById('endScreen').classList.add('hidden');
+    document.getElementById('gameView').classList.add('hidden');
+    document.getElementById('settingsView').classList.remove('hidden');
+    updateBestUI();
+  };
+
+  document.getElementById('backBtn').onclick = () => {
+    running = false;
+    clearInterval(timerId);
+    document.getElementById('endScreen').classList.add('hidden');
+    document.getElementById('gameView').classList.add('hidden');
+    document.getElementById('settingsView').classList.remove('hidden');
+    updateBestUI();
+  };
+
+  updateBestUI();
 })();
 </script>
 </body>
